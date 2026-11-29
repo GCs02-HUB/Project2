@@ -2,7 +2,9 @@ pipeline {
     agent any
 
     environment {
-        IMAGE_NAME    = 'your-dockerhub-user/gc'
+        AWS_REGION    = 'us-east-1'
+        ECR_REGISTRY  = '277396470764.dkr.ecr.us-east-1.amazonaws.com'
+        IMAGE_NAME    = '277396470764.dkr.ecr.us-east-1.amazonaws.com/gc-project/gc-app'
         APP_CONTAINER = 'gc-app'
         HOST_PORT     = '80'
     }
@@ -11,6 +13,16 @@ pipeline {
         stage('Checkout') {
             steps {
                 checkout scm
+            }
+        }
+
+        stage('Load Config') {
+            steps {
+                configFileProvider([configFile(fileId: 'gc-env', variable: 'GC_ENV_FILE')]) {
+                    script {
+                        readProperties(file: env.GC_ENV_FILE).each { k, v -> env[k] = v }
+                    }
+                }
             }
         }
 
@@ -34,23 +46,29 @@ pipeline {
             }
         }
 
-        stage('Push to Docker Hub') {
+        stage('Push to ECR') {
             steps {
-                withCredentials([usernamePassword(credentialsId: 'dockerhub-creds',
-                                                  usernameVariable: 'DH_USER',
-                                                  passwordVariable: 'DH_PASS')]) {
-                    sh 'echo "$DH_PASS" | docker login -u "$DH_USER" --password-stdin'
-                    sh 'docker push $IMAGE_NAME:$IMAGE_TAG'
-                }
+                sh '''
+                    aws ecr get-login-password --region $AWS_REGION | \
+                        docker login --username AWS --password-stdin $ECR_REGISTRY
+                    docker push $IMAGE_NAME:$IMAGE_TAG
+                '''
             }
         }
 
-        stage('Deploy') {
+        stage('Deploy to EC2') {
             steps {
                 script { env.DEPLOY_STARTED = 'true' }
                 sh '''
                     # Remember the currently running image, so we can roll back
                     docker inspect -f '{{.Config.Image}}' $APP_CONTAINER > previous_image.txt 2>/dev/null || : > previous_image.txt
+
+                    # Log in to ECR and pull the new image from it
+                    aws ecr get-login-password --region $AWS_REGION | \
+                        docker login --username AWS --password-stdin $ECR_REGISTRY
+                    docker pull $IMAGE_NAME:$IMAGE_TAG
+
+                    # Replace the running container with the new one
                     docker rm -f $APP_CONTAINER 2>/dev/null || true
                     docker run -d --name $APP_CONTAINER --restart unless-stopped \
                         -p $HOST_PORT:8080 --memory=256m --cpus=0.5 \
