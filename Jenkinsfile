@@ -16,9 +16,9 @@ pipeline {
             }
         }
 
-        stage('Load Config') {
+       stage('Load Config') {
             steps {
-                configFileProvider([configFile(fileId: 'gc-env', variable: 'GC_ENV_FILE')]) {
+                configFileProvider([configFile(fileId: 'db4c1140-af5c-4656-b93c-4c283a8f1b2a', variable: 'GC_ENV_FILE')]) {
                     script {
                         readProperties(file: env.GC_ENV_FILE).each { k, v -> env[k] = v }
                     }
