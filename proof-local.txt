@@ -1,0 +1,24 @@
+HTTP/1.1 200 OK
+Vary: Origin
+Content-Type: text/html
+Cache-Control: no-cache
+Etag: W/"1c4-wflOovTkx1UpyWRkV/S1mD6MN/Q"
+Date: Mon, 30 Nov 2026 07:25:04 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+Content-Length: 452
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>GC</title>
+    <script type="module" crossorigin src="/assets/index-D1jfoPqe.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-Bm74Ops6.css">
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>
